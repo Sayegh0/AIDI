@@ -230,8 +230,33 @@
 
     .chips[hidden] { display: none; }
 
-    .filter-hint {
-      margin: 8px 2px 0;
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .filter-info {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color .18s ease;
+    }
+
+    .filter-info:hover { color: var(--foreground); }
+
+    .filter-info svg { width: 18px; height: 18px; }
+
+    .filter-help {
+      margin: 6px 2px 0;
       color: var(--muted);
       font-size: 12px;
       line-height: 1.4;
@@ -962,16 +987,25 @@
     </div>
 
     <div class="filter-head">
-      <p class="filter-label" id="famille-label">Famille olfactive</p>
-      <button type="button" class="filter-toggle" id="famille-toggle" aria-expanded="true" aria-controls="envie-panel" aria-label="Afficher ou masquer les familles olfactives">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 9l6 6 6-6"></path>
-        </svg>
-      </button>
+      <p class="filter-label" id="famille-label">Choisir par famille olfactive</p>
+      <span class="filter-actions">
+        <button type="button" class="filter-info" id="famille-info" aria-expanded="false" aria-controls="famille-help" aria-label="Aide sur la sélection des familles olfactives">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 11v5"></path>
+            <circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+        <button type="button" class="filter-toggle" id="famille-toggle" aria-expanded="false" aria-controls="envie-panel" aria-label="Afficher ou masquer les familles olfactives">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"></path>
+          </svg>
+        </button>
+      </span>
     </div>
-    <div id="envie-panel">
+    <p class="filter-help" id="famille-help" hidden>Plusieurs familles : seuls les parfums qui les ont toutes restent affichés.</p>
+    <div id="envie-panel" hidden>
       <div class="chips" id="envie-filters" aria-labelledby="famille-label"><button type="button" class="chip" data-envie="all" aria-pressed="true">Toutes</button><button type="button" class="chip" data-envie="floral" aria-pressed="false">Floral</button><button type="button" class="chip" data-envie="boise" aria-pressed="false">Boisé</button><button type="button" class="chip" data-envie="ambre" aria-pressed="false">Ambré</button><button type="button" class="chip" data-envie="aromatique" aria-pressed="false">Aromatique/fougère</button><button type="button" class="chip" data-envie="gourmand" aria-pressed="false">Gourmand</button><button type="button" class="chip" data-envie="epice" aria-pressed="false">Épicé</button><button type="button" class="chip" data-envie="hesperide" aria-pressed="false">Hespéridé</button><button type="button" class="chip" data-envie="chypre" aria-pressed="false">Chypré</button></div>
-      <p class="filter-hint">Plusieurs familles : seuls les parfums qui les ont toutes restent affichés.</p>
     </div>
 
     <div class="active-filters" id="active-filters" aria-label="Filtres actifs"></div>
@@ -1336,6 +1370,16 @@
           var open = familleToggle.getAttribute("aria-expanded") === "true";
           familleToggle.setAttribute("aria-expanded", String(!open));
           enviePanel.hidden = open;
+        });
+      }
+
+      var familleInfo = document.getElementById("famille-info");
+      var familleHelp = document.getElementById("famille-help");
+      if (familleInfo && familleHelp) {
+        familleInfo.addEventListener("click", function () {
+          var open = familleInfo.getAttribute("aria-expanded") === "true";
+          familleInfo.setAttribute("aria-expanded", String(!open));
+          familleHelp.hidden = open;
         });
       }
 
