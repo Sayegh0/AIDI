@@ -230,6 +230,13 @@
 
     .chips[hidden] { display: none; }
 
+    .filter-hint {
+      margin: 8px 2px 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
     .segment {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -956,13 +963,16 @@
 
     <div class="filter-head">
       <p class="filter-label" id="famille-label">Famille olfactive</p>
-      <button type="button" class="filter-toggle" id="famille-toggle" aria-expanded="true" aria-controls="envie-filters" aria-label="Afficher ou masquer les familles olfactives">
+      <button type="button" class="filter-toggle" id="famille-toggle" aria-expanded="true" aria-controls="envie-panel" aria-label="Afficher ou masquer les familles olfactives">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M6 9l6 6 6-6"></path>
         </svg>
       </button>
     </div>
-    <div class="chips" id="envie-filters" aria-labelledby="famille-label"><button type="button" class="chip" data-envie="all" aria-pressed="true">Toutes</button><button type="button" class="chip" data-envie="floral" aria-pressed="false">Floral</button><button type="button" class="chip" data-envie="boise" aria-pressed="false">Boisé</button><button type="button" class="chip" data-envie="ambre" aria-pressed="false">Ambré</button><button type="button" class="chip" data-envie="aromatique" aria-pressed="false">Aromatique/fougère</button><button type="button" class="chip" data-envie="gourmand" aria-pressed="false">Gourmand</button><button type="button" class="chip" data-envie="epice" aria-pressed="false">Épicé</button><button type="button" class="chip" data-envie="hesperide" aria-pressed="false">Hespéridé</button><button type="button" class="chip" data-envie="chypre" aria-pressed="false">Chypré</button></div>
+    <div id="envie-panel">
+      <div class="chips" id="envie-filters" aria-labelledby="famille-label"><button type="button" class="chip" data-envie="all" aria-pressed="true">Toutes</button><button type="button" class="chip" data-envie="floral" aria-pressed="false">Floral</button><button type="button" class="chip" data-envie="boise" aria-pressed="false">Boisé</button><button type="button" class="chip" data-envie="ambre" aria-pressed="false">Ambré</button><button type="button" class="chip" data-envie="aromatique" aria-pressed="false">Aromatique/fougère</button><button type="button" class="chip" data-envie="gourmand" aria-pressed="false">Gourmand</button><button type="button" class="chip" data-envie="epice" aria-pressed="false">Épicé</button><button type="button" class="chip" data-envie="hesperide" aria-pressed="false">Hespéridé</button><button type="button" class="chip" data-envie="chypre" aria-pressed="false">Chypré</button></div>
+      <p class="filter-hint">Plusieurs familles : seuls les parfums qui les ont toutes restent affichés.</p>
+    </div>
 
     <div class="active-filters" id="active-filters" aria-label="Filtres actifs"></div>
   </section>
@@ -1031,7 +1041,7 @@
       "use strict";
 
       var DATA = JSON.parse(document.getElementById("catalog-data").textContent);
-      var state = { query: "", gender: "all", envie: "all", sort: "number", favoritesOnly: false };
+      var state = { query: "", gender: "all", envies: [], sort: "number", favoritesOnly: false };
       var FAV_KEY = "aidi-favorites-v1";
 
       function loadFavorites() {
@@ -1083,16 +1093,18 @@
           .replace(/'/g, "&#39;");
       }
 
-      function matchesEnvie(item, envie) {
-        if (envie === "all") return true;
-        return Array.isArray(item.envies) && item.envies.indexOf(envie) !== -1;
+      function matchesEnvie(item, envies) {
+        if (!envies.length) return true;
+        return Array.isArray(item.envies) && envies.every(function (envie) {
+          return item.envies.indexOf(envie) !== -1;
+        });
       }
 
       function filteredItems() {
         var query = state.query.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         var items = DATA.filter(function (item) {
           if (state.gender !== "all" && item.gender !== state.gender) return false;
-          if (!matchesEnvie(item, state.envie)) return false;
+          if (!matchesEnvie(item, state.envies)) return false;
           if (state.favoritesOnly && !favorites.has(item.number)) return false;
           if (query && item.search.indexOf(query) === -1) return false;
           return true;
@@ -1130,7 +1142,9 @@
         var chips = [];
         if (state.query.trim()) chips.push({ key: "query", label: "Recherche : " + state.query.trim() });
         if (state.gender !== "all") chips.push({ key: "gender", label: state.gender === "women" ? "Femmes" : "Hommes" });
-        if (state.envie !== "all") chips.push({ key: "envie", label: ENVIE_LABELS[state.envie] || state.envie });
+        state.envies.forEach(function (envie) {
+          chips.push({ key: "envie:" + envie, label: ENVIE_LABELS[envie] || envie });
+        });
         if (state.favoritesOnly) chips.push({ key: "favorites", label: "Favoris" });
 
         activeFilters.className = "active-filters" + (chips.length ? " has-items" : "");
@@ -1149,13 +1163,16 @@
       function render() {
         var items = filteredItems();
         count.textContent = items.length + (items.length > 1 ? " parfums" : " parfum");
-        resetButton.hidden = !(state.query || state.gender !== "all" || state.envie !== "all" || state.favoritesOnly);
+        resetButton.hidden = !(state.query || state.gender !== "all" || state.envies.length || state.favoritesOnly);
         favFilterButton.setAttribute("aria-pressed", String(state.favoritesOnly));
         if (favCount) favCount.textContent = String(favorites.size);
         renderActiveFilters();
 
         if (!items.length) {
-          list.innerHTML = '<div class="empty"><h2>Aucun parfum trouvé</h2><p>Essayez « rose », « Dior », « vanille » ou un numéro comme 55.</p><button type="button" id="empty-reset">Voir tous les parfums</button></div>';
+          var emptyHint = state.envies.length > 1
+            ? "Aucun parfum ne cumule ces familles. Retirez un filtre pour élargir la recherche."
+            : "Essayez « rose », « Dior », « vanille » ou un numéro comme 55.";
+          list.innerHTML = '<div class="empty"><h2>Aucun parfum trouvé</h2><p>' + emptyHint + '</p><button type="button" id="empty-reset">Voir tous les parfums</button></div>';
           return;
         }
 
@@ -1251,19 +1268,25 @@
         appHeader.classList.toggle("is-compact", window.scrollY > 90 && modal.hidden);
       }
 
+      function syncEnvieButtons() {
+        document.querySelectorAll("[data-envie]").forEach(function (button) {
+          var key = button.dataset.envie;
+          var pressed = key === "all" ? state.envies.length === 0 : state.envies.indexOf(key) !== -1;
+          button.setAttribute("aria-pressed", String(pressed));
+        });
+      }
+
       function resetFilters() {
         state.query = "";
         state.gender = "all";
-        state.envie = "all";
+        state.envies = [];
         state.sort = "number";
         state.favoritesOnly = false;
         searchInput.value = "";
         document.querySelectorAll("[data-gender]").forEach(function (button) {
           button.setAttribute("aria-pressed", String(button.dataset.gender === "all"));
         });
-        document.querySelectorAll("[data-envie]").forEach(function (button) {
-          button.setAttribute("aria-pressed", String(button.dataset.envie === "all"));
-        });
+        syncEnvieButtons();
         document.querySelectorAll("[data-sort]").forEach(function (button) {
           button.setAttribute("aria-pressed", String(button.dataset.sort === "number"));
         });
@@ -1280,11 +1303,10 @@
           document.querySelectorAll("[data-gender]").forEach(function (button) {
             button.setAttribute("aria-pressed", String(button.dataset.gender === "all"));
           });
-        } else if (key === "envie") {
-          state.envie = "all";
-          document.querySelectorAll("[data-envie]").forEach(function (button) {
-            button.setAttribute("aria-pressed", String(button.dataset.envie === "all"));
-          });
+        } else if (key.indexOf("envie:") === 0) {
+          var envie = key.slice(6);
+          state.envies = state.envies.filter(function (item) { return item !== envie; });
+          syncEnvieButtons();
         } else if (key === "favorites") {
           state.favoritesOnly = false;
           favFilterButton.setAttribute("aria-pressed", "false");
@@ -1308,22 +1330,30 @@
       });
 
       var familleToggle = document.getElementById("famille-toggle");
-      var envieFilters = document.getElementById("envie-filters");
-      if (familleToggle && envieFilters) {
+      var enviePanel = document.getElementById("envie-panel");
+      if (familleToggle && enviePanel) {
         familleToggle.addEventListener("click", function () {
           var open = familleToggle.getAttribute("aria-expanded") === "true";
           familleToggle.setAttribute("aria-expanded", String(!open));
-          envieFilters.hidden = open;
+          enviePanel.hidden = open;
         });
       }
 
       document.getElementById("envie-filters").addEventListener("click", function (event) {
         var button = event.target.closest("[data-envie]");
         if (!button) return;
-        state.envie = button.dataset.envie;
-        document.querySelectorAll("[data-envie]").forEach(function (item) {
-          item.setAttribute("aria-pressed", String(item === button));
-        });
+        var envie = button.dataset.envie;
+        if (envie === "all") {
+          state.envies = [];
+        } else {
+          var index = state.envies.indexOf(envie);
+          if (index === -1) {
+            state.envies.push(envie);
+          } else {
+            state.envies.splice(index, 1);
+          }
+        }
+        syncEnvieButtons();
         render();
       });
 
